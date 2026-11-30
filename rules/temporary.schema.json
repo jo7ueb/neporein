@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Common temporary development rules",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "id",
+    "version",
+    "status",
+    "description",
+    "evaluation",
+    "rules"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "./temporary.schema.json"
+    },
+    "id": {
+      "const": "temporary-development-rules"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "status": {
+      "const": "temporary"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "combination",
+        "conditions",
+        "exceptions",
+        "unknown",
+        "must_before_failure",
+        "must_after_failure",
+        "should_failure",
+        "enforcement",
+        "description"
+      ],
+      "properties": {
+        "combination": {
+          "const": "all"
+        },
+        "conditions": {
+          "const": "all"
+        },
+        "exceptions": {
+          "const": "any_group_all"
+        },
+        "unknown": {
+          "const": "unknown_is_not_pass"
+        },
+        "must_before_failure": {
+          "const": "block_affected_operation"
+        },
+        "must_after_failure": {
+          "const": "block_dependent_step_and_report"
+        },
+        "should_failure": {
+          "const": "record_reason"
+        },
+        "enforcement": {
+          "const": "not_implemented"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fact",
+        "equals",
+        "source",
+        "judgment",
+        "description"
+      ],
+      "properties": {
+        "fact": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+        },
+        "equals": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "authorization",
+            "github",
+            "git",
+            "work_record",
+            "verification",
+            "runtime",
+            "document",
+            "conversation"
+          ]
+        },
+        "judgment": {
+          "enum": [
+            "machine_candidate",
+            "human",
+            "hybrid"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "level",
+        "events",
+        "phase",
+        "title",
+        "conditions",
+        "requirements",
+        "exceptions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]+-[0-9]{3}$"
+        },
+        "level": {
+          "enum": [
+            "MUST",
+            "SHOULD",
+            "WANT"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ci_run",
+              "commit",
+              "decision",
+              "delegation",
+              "document_change",
+              "external_send",
+              "github_post",
+              "historical_comment_update",
+              "incident",
+              "issue_audit",
+              "issue_body_update",
+              "issue_close",
+              "issue_create",
+              "mutation",
+              "paid_run",
+              "policy_adoption",
+              "policy_change",
+              "pr_body_update",
+              "pr_handoff",
+              "pr_merge",
+              "pr_revision",
+              "pr_state_change",
+              "push",
+              "record_post",
+              "ref_rewrite",
+              "report",
+              "review_feedback",
+              "task_continue",
+              "task_plan",
+              "task_start",
+              "tool_execute",
+              "verification"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "phase": {
+          "enum": [
+            "before",
+            "after"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/predicate"
+          },
+          "minItems": 0
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/predicate"
+          },
+          "minItems": 1
+        },
+        "exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "when",
+              "reason"
+            ],
+            "properties": {
+              "when": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/predicate"
+                },
+                "minItems": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "minItems": 0
+        }
+      }
+    }
+  }
+}
