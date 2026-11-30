@@ -1,6 +1,6 @@
 {
   "id": "temporary-development-binding",
-  "status": "proposed",
+  "status": "temporary",
   "scope": {
     "repository": "jo7ueb/neporein",
     "activities": [
@@ -35,6 +35,7 @@
   "adoption": {
     "requires_human_approval": true,
     "automatic_external_update": false,
-    "enforcement_implemented": false
+    "enforcement_implemented": false,
+    "activation": "human_approved_revision"
   }
 }
