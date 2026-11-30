@@ -13,7 +13,7 @@
     "must_after_failure": "block_dependent_step_and_report",
     "should_failure": "record_reason",
     "enforcement": "not_implemented",
-    "description": "指定イベントとphaseが一致し、conditionsがすべて真の規約にrequirementsを適用する。条件が不明なら適用外と断定しない。例外は条件がすべて確認されたグループに限る。MUSTの未充足・不明は当該操作または依存する後続操作を止めるが、許可された独立作業まで停止させない。SHOULDは逸脱理由を記録する。factは観測結果を表し、equalsとの厳密一致を判定する。機械判定候補は実装済みの意味ではない。人間による判断や証拠の確認をAIの自己申告で代替しない。"
+    "description": "指定イベントとphaseが一致し、conditionsがすべて真の規約にrequirementsを適用する。条件が不明なら適用外と断定しない。例外は条件がすべて確認されたグループに限る。MUSTの未充足・不明は当該操作または依存する後続操作を止めるが、許可された独立作業まで停止させない。SHOULDは逸脱理由を記録する。factは観測結果を表し、equalsとの厳密一致を判定する。機械判定候補は実装済みの意味ではない。人間による判断や証拠の確認をAIの自己申告で代替しない。 個々の操作は該当する一般イベントと具体イベントの両方で判定する。条件に偽がある場合は適用外、偽がなく不明がある場合は判定不能とする。例外条件が不明なら例外を適用しない。事後規約の失敗は実行済みの事実を消さず、次の依存操作を止めて報告する。"
   },
   "rules": [
     {
@@ -54,7 +54,7 @@
           "equals": false,
           "source": "authorization",
           "judgment": "human",
-          "description": "相談・調査・方針検討・案の提示のみの依頼ではない"
+          "description": "依頼が相談・調査・方針検討・案の提示だけに限定され、当該状態変更を承認していない"
         }
       ],
       "exceptions": []
@@ -170,7 +170,7 @@
           "equals": false,
           "source": "work_record",
           "judgment": "hybrid",
-          "description": "指摘・質問・提案・評価を追加要求や設計変更、承認に読み替えていないこと（trueは無断拡張あり）"
+          "description": "指摘・質問・提案・評価を根拠なく追加要求、設計変更、承認へ読み替えた"
         },
         {
           "fact": "task.unknowns_disclosed",
@@ -252,7 +252,7 @@
               "equals": true,
               "source": "work_record",
               "judgment": "hybrid",
-              "description": "書込権限がない、記録が拒否された、又は共有できない情報である"
+              "description": "書込権限がない、記録が拒否された、今回の指示が記録の書込みを禁じる、又は共有できない情報である"
             },
             {
               "fact": "record.unrecorded_status_disclosed",
@@ -262,7 +262,7 @@
               "description": "未記録の範囲と理由を適切な閲覧者に報告した"
             }
           ],
-          "reason": "権限の拡大・機密情報の転記を要求しない。"
+          "reason": "権限の拡大・今回の指示に反する記録・機密情報の転記を要求しない。"
         }
       ]
     },
@@ -721,7 +721,7 @@
           "equals": false,
           "source": "github",
           "judgment": "machine_candidate",
-          "description": "レビュー対象PRがReadyである（draft=false）"
+          "description": "現在のPRがDraftである"
         },
         {
           "fact": "pr.review_requested_or_mention_recorded",
@@ -789,7 +789,7 @@
           "equals": false,
           "source": "github",
           "judgment": "machine_candidate",
-          "description": "PRはReadyである"
+          "description": "現在のPRがDraftである"
         },
         {
           "fact": "approval.current_head_merge",
@@ -1524,15 +1524,15 @@
         "policy_change"
       ],
       "phase": "before",
-      "title": "規約変更の承認と移行",
+      "title": "規約変更の提案と移行",
       "conditions": [],
       "requirements": [
         {
-          "fact": "policy.change_authorized",
+          "fact": "policy.proposal_authorized",
           "equals": true,
           "source": "authorization",
           "judgment": "human",
-          "description": "規約の制定・変更・適用・廃止について人間の承認がある"
+          "description": "提案または変更案の作成が現在の承認範囲に含まれる"
         },
         {
           "fact": "policy.impact_and_migration",
@@ -1547,6 +1547,60 @@
           "source": "work_record",
           "judgment": "hybrid",
           "description": "エージェントは自身の制約緩和を承認しない"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "POLICY-002",
+      "level": "MUST",
+      "events": [
+        "policy_adoption"
+      ],
+      "phase": "before",
+      "title": "規約の制定・適用・廃止の承認",
+      "conditions": [],
+      "requirements": [
+        {
+          "fact": "policy.adoption_explicitly_approved",
+          "equals": true,
+          "source": "authorization",
+          "judgment": "human",
+          "description": "人間が対象版、適用範囲、制定・適用・廃止を明示的に承認した。PRの作成許可を適用承認とみなさない"
+        },
+        {
+          "fact": "policy.replacement_effectiveness_verified",
+          "equals": true,
+          "source": "verification",
+          "judgment": "hybrid",
+          "description": "暫定規約を廃止する場合は、必要な統制を代替規約・機構が実運用で同等以上に担保することを確認した"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "PR-009",
+      "level": "MUST",
+      "events": [
+        "pr_state_change"
+      ],
+      "phase": "before",
+      "title": "PR状態遷移とCIの分離",
+      "conditions": [],
+      "requirements": [
+        {
+          "fact": "pr.transition_has_independent_event",
+          "equals": true,
+          "source": "work_record",
+          "judgment": "hybrid",
+          "description": "Ready化は実質的なレビュー可能性、Draft化は成果物の修正着手等の独立したイベントに基づき、CI状態変化だけを理由に遷移しない"
+        },
+        {
+          "fact": "pr.no_duplicate_state_or_automatic_merge",
+          "equals": true,
+          "source": "github",
+          "judgment": "machine_candidate",
+          "description": "独自の状態ラベル・CIによる自動Ready化・無承認の自動マージを使用しない"
         }
       ],
       "exceptions": []
